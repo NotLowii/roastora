@@ -1,4 +1,13 @@
-<a href="{{ route('home') }}" {{ $attributes->merge(['class' => 'inline-flex items-center gap-2 font-extrabold tracking-tight text-slate-950']) }}>
-    <span class="grid h-9 w-9 place-items-center rounded-xl bg-orange-500 text-xl text-white shadow-sm">♨</span>
-    <span>ROASTORA</span>
+<a {{ $attributes->merge(['class' => 'inline-flex items-center gap-3']) }}>
+    
+    <img
+        src="{{ asset('images/roastora-logo.png') }}"
+        alt="Roastora logo"
+        class="h-9 w-9 object-contain"
+    >
+
+    <span class="font-black tracking-tight text-slate-950">
+        ROASTORA
+    </span>
+
 </a>

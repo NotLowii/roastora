@@ -11,8 +11,8 @@ class AdminUserSeeder extends Seeder
 {
     public function run(): void
     {
-        $email = env('ROASTORA_ADMIN_EMAIL', 'admin@roastora.test');
-        $password = env('ROASTORA_ADMIN_PASSWORD', 'password123');
+        $email = env('ROASTORA_ADMIN_EMAIL', 'lowicabardo@gmail.com');
+        $password = env('ROASTORA_ADMIN_PASSWORD', 'adminpassword123');
 
         if (app()->environment('production') && ! env('ROASTORA_ADMIN_PASSWORD')) {
             throw new RuntimeException('Set ROASTORA_ADMIN_PASSWORD before seeding an admin account in production.');

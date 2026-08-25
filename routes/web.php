@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ExploreController;
+use App\Http\Controllers\WelcomeController;
 
 use App\Http\Controllers\Creator\ProjectController as CreatorProjectController;
 use App\Http\Controllers\Creator\ProjectVersionController;
@@ -27,21 +28,31 @@ use App\Http\Controllers\Shared\ReportController;
 
 use Illuminate\Support\Facades\Route;
 
-// First page visitors see.
-Route::view('/', 'welcome')->name('home');
+/* Public Routes */
 
-// Explore page.
+Route::get('/', [WelcomeController::class, 'index'])
+    ->name('home');
+
 Route::get('/explore', [ExploreController::class, 'index'])
     ->name('explore');
 
-Route::view('/about', 'welcome')
+Route::view('/about', 'about')
     ->name('about');
 
-Route::view('/community-guidelines', 'welcome')
+Route::view('/community-guidelines', 'community-guidelines')
     ->name('community.guidelines');
 
 Route::get('/projects/{project}', [ProjectController::class, 'show'])
     ->name('project.public');
+
+
+    
+Route::view('/about', 'about')->name('about');
+
+Route::view('/community-guidelines', 'community-guidelines')
+    ->name('community.guidelines');
+
+
 
 /* Authenticated Shared Routes */
 Route::middleware('auth')->group(function (): void {
@@ -90,7 +101,7 @@ Route::middleware('auth')
         Route::get('/projects/{project}/edit', [CreatorProjectController::class, 'edit'])
             ->name('projects.edit');
 
-        Route::put('/projects/{project}', [CreatorProjectController::class, 'update'])
+        Route::patch('/projects/{project}', [CreatorProjectController::class, 'update'])
             ->name('projects.update');
 
         Route::post('/projects/{project}/publish', [CreatorProjectController::class, 'publish'])

@@ -12,6 +12,7 @@ use App\Services\ProjectService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\DB;
 
 class ProjectController extends Controller
 {
@@ -127,6 +128,7 @@ class ProjectController extends Controller
 
             'category_id' => [
                 'nullable',
+                'integer',
                 'exists:categories,id',
             ],
 
@@ -162,23 +164,130 @@ class ProjectController extends Controller
                 'distinct',
                 'exists:review_categories,id',
             ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | New gallery images
+            |--------------------------------------------------------------------------
+            */
+
+            'images' => [
+                'nullable',
+                'array',
+                'max:8',
+            ],
+
+            'images.*' => [
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:5120',
+            ],
         ]);
 
-        $project->update([
-            'category_id' => $data['category_id'] ?? null,
-            'title' => $data['title'],
-            'description' => $data['description'],
-            'feedback_request' => $data['feedback_request'] ?? null,
-            'visibility' => $data['visibility'],
-        ]);
+        DB::transaction(function () use ($project, $request, $data): void {
 
-        $project->tags()->sync(
-            $data['tag_ids'] ?? []
-        );
+            /*
+            |--------------------------------------------------------------------------
+            | Update project information
+            |--------------------------------------------------------------------------
+            */
 
-        $project->reviewCategories()->sync(
-            $data['review_category_ids'] ?? []
-        );
+            $project->update([
+                'category_id' => $data['category_id'] ?? null,
+                'title' => $data['title'],
+                'description' => $data['description'],
+                'feedback_request' => $data['feedback_request'] ?? null,
+                'visibility' => $data['visibility'],
+            ]);
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | Sync tags
+            |--------------------------------------------------------------------------
+            */
+
+            $project->tags()->sync(
+                $data['tag_ids'] ?? []
+            );
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | Sync review categories
+            |--------------------------------------------------------------------------
+            */
+
+            $project->reviewCategories()->sync(
+                $data['review_category_ids'] ?? []
+            );
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | Add new images to the current version
+            |--------------------------------------------------------------------------
+            */
+
+            $images = $request->file('images', []);
+
+
+            if (!empty($images)) {
+
+                $version = $project->versions()
+                    ->where('is_current', true)
+                    ->first();
+
+                /*
+                |--------------------------------------------------------------------------
+                | If somehow there is no current version, create one.
+                |--------------------------------------------------------------------------
+                */
+
+                if (!$version) {
+
+                    $version = $project->versions()->create([
+                        'version_number' => ((int) $project->versions()->max('version_number')) + 1,
+                        'version_label' => 'Version ' . (
+                            ((int) $project->versions()->max('version_number')) + 1
+                        ),
+                        'description' => $project->description,
+                        'feedback_request' => $project->feedback_request,
+                        'is_current' => true,
+                    ]);
+                }
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | Get the current highest sort order
+                |--------------------------------------------------------------------------
+                */
+
+                $sortOrder = (int) $version->media()->max('sort_order');
+
+
+                foreach ($images as $image) {
+
+                    $sortOrder++;
+
+                    $path = $image->store(
+                        "projects/{$project->id}/versions/{$version->id}",
+                        'public'
+                    );
+
+
+                    $version->media()->create([
+                        'file_path' => $path,
+                        'file_name' => $image->getClientOriginalName(),
+                        'file_type' => $image->getClientMimeType(),
+                        'media_type' => 'image',
+                        'sort_order' => $sortOrder,
+                    ]);
+                }
+            }
+        });
+
 
         return redirect()
             ->route('creator.projects.show', $project)
