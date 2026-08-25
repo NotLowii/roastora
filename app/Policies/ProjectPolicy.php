@@ -14,7 +14,8 @@ class ProjectPolicy
 
     public function create(User $user): bool
     {
-        return in_array($user->role, ['creator', 'admin'], true);
+        // Creating and reviewing are community capabilities, not exclusive roles.
+        return $user->status === 'active';
     }
 
     public function update(User $user, Project $project): bool
